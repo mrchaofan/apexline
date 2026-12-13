@@ -358,6 +358,7 @@ function settingRows(model) {
     ['showInstruments', 'monitor', '驾驶仪表'],
     ['keyboardSteering', 'keyboard', '键盘转向'],
     ['controller', 'pad', '手柄设置'],
+    ['driftRecoveryAssist', 'wheel', '漂移回正辅助'],
     ['absEnabled', 'brake', '防抱死制动 · ABS'],
     ['tractionMode', 'wheel', '牵引力控制 · TCS'],
     ['stabilityMode', 'car', '车身稳定 · ESC'],
@@ -368,7 +369,7 @@ function settingRows(model) {
   const list = entries.map(([key, icon, name]) => {
     if (key === 'controller') return { id: key, icon, name };
     const limits = ranges[key];
-    const on = key === 'muted' ? !p.muted : ['absEnabled', 'showInstruments', 'vibration'].includes(key) ? p[key] : null;
+    const on = key === 'muted' ? !p.muted : typeof p[key] === 'boolean' ? p[key] : null;
     const value = choices[key]?.[p[key]] ?? (limits ? Math.round(p[key] * 100) + '%' : on ? '开启' : '关闭');
     const range = limits ? (p[key] - limits[0]) / (limits[1] - limits[0]) : null;
     return { id: 'setting:' + key, icon, name, value, range, on };

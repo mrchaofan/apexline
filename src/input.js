@@ -56,6 +56,7 @@ export function createInput(host = window) {
     deadZone = 0.1,
     steeringEnd = 1,
     padSensitivity = DEFAULT_PAD_SENSITIVITY,
+    driftRecoveryAssist = true,
     triggerDeadZone = 0.02,
     selectedIndex = -1,
     selectedPad = null;
@@ -354,7 +355,7 @@ export function createInput(host = window) {
   }
 
   function sampleStep(startMs, endMs, speedKph = 0, motion) {
-    const correction = countersteerDemand(motion);
+    const correction = driftRecoveryAssist ? countersteerDemand(motion) : 0;
     // A shared physics boundary reconstructed from different render frames
     // may differ by a few floating-point ulps.
     let count = 0;
@@ -420,6 +421,9 @@ export function createInput(host = window) {
     setKeyboardSteering(mode) {
       if (mode !== 'tap' && mode !== 'direct') return;
       keyResponse = STEERING_RESPONSE[mode];
+    },
+    setDriftRecoveryAssist(enabled) {
+      driftRecoveryAssist = Boolean(enabled);
     },
     setDeadZone(value) {
       if (Number.isFinite(value)) deadZone = clamp(value, 0, 0.25);

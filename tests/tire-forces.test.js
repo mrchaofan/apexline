@@ -1,7 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { combinedTireForce, lateralDemand, longitudinalCapacity } from '../src/tire-forces.js';
+import { camberGrip, combinedTireForce, lateralDemand, longitudinalCapacity } from '../src/tire-forces.js';
 import { VEHICLE_SPEC } from '../src/vehicle-spec.js';
+
+test('the loaded shoulder progressively loses cornering capacity on either side', () => {
+  for (const axle of [VEHICLE_SPEC.front, VEHICLE_SPEC.rear]) {
+    let previous = 1;
+    for (let degrees = 0; degrees <= 70; degrees++) {
+      const inclination = Math.sin(degrees * Math.PI / 180);
+      const grip = camberGrip(inclination, axle);
+      assert.equal(grip, camberGrip(-inclination, axle));
+      if (degrees <= 4) assert.equal(grip, 1);
+      else assert.ok(grip > 0 && grip < previous);
+      previous = grip;
+    }
+  }
+});
 
 test('cornering stiffness grows more slowly than wheel load and joins the cornering curve continuously', () => {
   const { mass, frontWeightShare } = VEHICLE_SPEC;

@@ -2,6 +2,8 @@
 
 在 7.004 公里的 Spa-Francorchamps 赛道驾驶 07 号保时捷 718 Cayman GT4 RS Clubsport，进行自由练习和个人圈速挑战。
 
+[在线驾驶](https://mrchaofan.github.io/apexline/)
+
 ## 运行
 
 使用 Node.js 22.12 或更新版本，在项目目录中运行以下命令，然后打开终端显示的本地地址。
@@ -46,7 +48,7 @@ WASD 与空格沿用《极限竞速：地平线 5》和《极品飞车：不羁�
 
 **手柄转向**　左摇杆的中间行程可通过「设置 → 手柄设置 → 转向灵敏度」调整，默认 50%。校准页可预览当前杆位对应的目标前轮角。保持车速、从中位直接推到底，在 40、160、220 km/h 分别约需 0.15、0.25、0.28 秒达到目标。减小杆位会在采到变化的物理步开始回轮。
 
-**反打救车**　车尾甩出时，朝车辆实际滑行方向按 A / D 或拨杆，可以更快打出超过常规高速范围的前轮角。游戏用车身侧向速度、横摆角速度和轴距估算前后轴运动方向，并结合侧滑增长率判断需要多少反打行程。松开方向后，前轮回中。前后轴侧偏估算参照车辆单轨模型，响应时间用本作整车回放校准。[车辆侧偏与漂移运动学](https://ddl.stanford.edu/publications/conference-proceeding/controller-automated-drifting-along-complex-trajectories) · [键盘与手柄同场对照](tests/keyboard-handling.test.js) · [手柄驾驶回归](tests/gamepad-handling.test.js)
+**漂移回正辅助**　在「设置」中切换，默认开启。40 km/h 及以下，键盘和手柄都可以打满方向。40–72 km/h 逐渐引入反打辅助，车尾甩出时，朝实际滑行方向按 A / D 或拨杆可更快取得额外前轮转角。关闭后，转角和响应速度仍随车速变化，侧滑和横摆退出输入计算。原地画圈可在 TCS、ESC 关闭时先打满方向，再持续给满油。[车辆侧偏与漂移运动学](https://ddl.stanford.edu/publications/conference-proceeding/controller-automated-drifting-along-complex-trajectories) · [键盘与手柄同场对照](tests/keyboard-handling.test.js) · [输入回归](tests/input.test.js)
 
 Forza 公开介绍了手柄输入滤波，微软也以赛车为例说明如何用非线性摇杆曲线提高中心精度。本作的响应时间和角度来自 Cayman 游戏车辆的测试。[Forza 手柄滤波说明](https://support.forza.net/hc/en-us/articles/21423900676371-Forza-Motorsport-Advanced-Wheel-Tuning) · [微软 XInput 指南](https://learn.microsoft.com/en-us/windows/win32/xinput/getting-started-with-xinput#dead-zone)
 

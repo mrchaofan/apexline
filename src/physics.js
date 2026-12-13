@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { createStrut, strutContact, transferAntiRoll } from './suspension.js';
 import { modulateBrake, sportSlipAllowance, stabilityBrakeRequest, tractionTorqueCut } from './driver-assists.js';
 import { VEHICLE_SPEC, closedThrottleDragTorque, practiceTorque, frontWheelAngle, MAX_STEER, WHEELBASE } from './vehicle-spec.js';
-import { longitudinalCapacity } from './tire-forces.js';
+import { camberGrip, longitudinalCapacity } from './tire-forces.js';
 import { solveWheelContact, WHEEL_INERTIA } from './wheel-contact.js';
 import { driveableSurfaceMesh, crossSection } from './road-surface.js';
 import { sampleTireFootprint } from './tire-footprint.js';
@@ -517,14 +517,17 @@ export async function createPhysics(track, startDistance = 0) {
         ? hit.timeOfImpact - ((profile.height - point.y) * normal.y) / alignment
         : hit.timeOfImpact;
       if (range < 0) return null;
-      point = ray.pointAt(range);
+      const side = unit(cross(normal, wheelHeading)), along = unit(cross(side, normal));
+      // At the sampled longitudinal station the support lies below the hub
+      // in the road-normal direction. The tilted strut ray hits farther
+      // inboard by the transverse projection of the hub-to-road distance.
+      const lateralOffset = w.radius * dot(up, side) / alignment;
+      point = plus(ray.pointAt(range), scale(side, lateralOffset));
       const arm = plus(point, scale(massCenter, -1));
       const pointVelocity = plus(velocity, cross(angular, arm));
       const suspension = strutContact(strut, range, w.radius, alignment, dot(pointVelocity, normal));
       if (!suspension) return null;
       w.y = MOUNT_Y - clamp(suspension.travel, 0.045, strut.restLength + 0.045);
-      const side = unit(cross(normal, wheelHeading)),
-        along = unit(cross(side, normal));
       const longitudinal = dot(pointVelocity, along),
         lateral = dot(pointVelocity, side);
       const offset =
@@ -537,6 +540,7 @@ export async function createPhysics(track, startDistance = 0) {
       w.paintCoverage = profile?.paintCoverage ?? Number(w.surface === 'paint');
       return {
         ...suspension,
+        sinCamber: dot(rotate(q, Math.cos(w.steer), 0, -Math.sin(w.steer)), normal),
         point,
         normal,
         side,
@@ -568,6 +572,7 @@ export async function createPhysics(track, startDistance = 0) {
       patch.forceLimit = longitudinalCapacity(patch.load, STATIC_WHEEL_LOAD, patch.surfaceGrip);
       const axleLateralBalance = i >= 2 ? 1.085 : 1;
       patch.lateralLimit = patch.forceLimit * VEHICLE_SPEC.tireLateralPeakRatio * axleLateralBalance;
+      patch.lateralLimit *= camberGrip(patch.sinCamber, i < 2 ? VEHICLE_SPEC.front : VEHICLE_SPEC.rear);
       lateralCapacity += patch.lateralLimit;
     }
     const esc = stabilityBrakeRequest(stabilityMode, {

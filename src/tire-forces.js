@@ -7,6 +7,17 @@ const PEAK_STIFFNESS_LOAD_RATIO = 1.8; // fitted multiple of the static corner l
 // Knots in the fitted dry lateral-force curve, in radians of tyre slip.
 const LINEAR_ANGLE = 0.8 * Math.PI / 180;
 const NONLINEAR_ANGLE = 1.5 * Math.PI / 180;
+// The dry cornering fit includes the normal working inclinations from the
+// skidpad. Outside that band the tyre increasingly runs on its shoulder.
+const WORKING_CAMBER = Math.sin(4 * Math.PI / 180);
+
+export function camberGrip(sinCamber, axle) {
+  const shoulderDrop = axle.treadWidth * Math.max(0, Math.abs(sinCamber) - WORKING_CAMBER);
+  const sidewallHeight = axle.tireRadius - axle.rimRadius;
+  // Bounded quadratic camber loss. The tread/sidewall proportions set the
+  // scale of this estimate; there is no measured high-camber slick map.
+  return 1 / (1 + (shoulderDrop / sidewallHeight) ** 2);
+}
 
 export function longitudinalCapacity(load, referenceLoad, surfaceGrip) {
   const loadRatio = clamp(load / referenceLoad, 0.2, 3.5);

@@ -1,7 +1,7 @@
 import { DEFAULT_PAD_SENSITIVITY } from './steering-response.js';
 
 const modes = ['off', 'sport', 'standard'];
-const toggles = ['muted', 'absEnabled', 'showInstruments', 'vibration'];
+const toggles = ['muted', 'absEnabled', 'driftRecoveryAssist', 'showInstruments', 'vibration'];
 const choices = {
   tractionMode: modes, stabilityMode: modes, camera: [0, 1, 2],
   keyboardSteering: ['tap', 'direct'], quality: ['high', 'standard'],
@@ -17,7 +17,8 @@ const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
 export function loadPreferences() {
   const prefs = { muted: false, volume: 0.55, camera: 0, quality: 'high', deadZone: 0.10,
     padSensitivity: DEFAULT_PAD_SENSITIVITY, steeringEnd: 1, triggerDeadZone: .02, vibration: true,
-    showInstruments: true, keyboardSteering: 'tap', tractionMode: 'off', stabilityMode: 'off', absEnabled: true };
+    showInstruments: true, keyboardSteering: 'tap', driftRecoveryAssist: true,
+    tractionMode: 'off', stabilityMode: 'off', absEnabled: true };
   try {
     const saved = JSON.parse(localStorage.getItem('apexline.preferences')) || {};
     for (const [key, list] of Object.entries(choices)) {

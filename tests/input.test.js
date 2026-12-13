@@ -5,6 +5,7 @@ import { countersteerDemand, createSteeringRack, steeringTarget, steeringRange }
 import { MAX_STEER } from '../src/steering.js';
 import { createPhysics } from '../src/physics.js';
 import { createTrack } from '../src/track.js';
+import { flatPad } from '../test-support/flat-pad.js';
 
 function devices() {
   const host = new EventTarget();
@@ -1165,6 +1166,97 @@ test('recovery travel requires a grounded forward slide and a thumb stroke towar
     assert.ok(correct * countersteerDemand({ ...motion, lateralSpeed: 9 * side, yawRate: 0, slipRate: 0 }) > 0);
     for (const change of [{ forwardSpeed: -15 }, { rearGrounded: false }, { lateralSpeed: 0, yawRate: 0 }]) {
       nearAxis(countersteerDemand({ ...motion, ...change }), 0);
+    }
+  }
+});
+
+test('recovery authority for a fixed slip angle fades in continuously with road speed', () => {
+  const angle = 15 * Math.PI / 180;
+  function authority(kph) {
+    return Math.abs(countersteerDemand({
+      forwardSpeed: kph / 3.6 * Math.cos(angle), lateralSpeed: kph / 3.6 * Math.sin(angle),
+      yawRate: 0, rearGrounded: true,
+    }));
+  }
+  nearAxis(authority(40), 0);
+  const full = authority(150);
+  assert.ok(full > 0);
+  let last = 0;
+  for (let kph = 41; kph <= 72; kph++) {
+    const next = authority(kph);
+    assert.ok(next > last && next - last < full / 16, 'discontinuous recovery at ' + kph + ' km/h');
+    last = next;
+  }
+  nearAxis(last, full);
+});
+
+test('switching off drift recovery removes all motion feedback from keyboard and gamepad steering', () => {
+  function replay(device, speed, sliding, assist) {
+    const rig = responseRig(), states = [];
+    if (assist !== undefined) rig.input.setDriftRecoveryAssist(assist);
+    const angle = (sliding ? 16 : 0) * Math.PI / 180;
+    const motion = { forwardSpeed: speed / 3.6 * Math.cos(angle), lateralSpeed: speed / 3.6 * Math.sin(angle),
+      yawRate: sliding ? -.7 : 0, slipRate: sliding ? .55 : 0, rearGrounded: true };
+    for (let i = 0; i < 90; i++) {
+      const time = i * padTickMs, stroke = i < 4 || i >= 54 ? 0 : i < 18 ? 1 : -1;
+      rig.poll(time, device === 'gamepad' ? stroke : 0, 0, 0);
+      if (device === 'keyboard') {
+        if (i === 4 || i === 18) rig.key(i === 4 ? 'keydown' : 'keyup', 'KeyD', false, time);
+        if (i === 18 || i === 54) rig.key(i === 18 ? 'keydown' : 'keyup', 'KeyA', false, time);
+      }
+      const s = rig.input.sampleStep(time, time + padTickMs, speed, motion);
+      states.push([s.targetSteer, s.steer]);
+    }
+    rig.input.dispose();
+    return states;
+  }
+  for (const device of ['keyboard', 'gamepad']) {
+    for (const kph of [30, 55, 160]) {
+      const straight = replay(device, kph, false, false);
+      assert.deepEqual(replay(device, kph, true, false), straight);
+      const assisted = replay(device, kph, true);
+      if (kph === 30) assert.deepEqual(assisted, straight);
+      else assert.ok(assisted[53][1] < straight[53][1], 'manual countersteer gains travel as speed rises');
+      assert.ok(assisted.slice(0, 4).every(([target, steer]) => target === 0 && steer === 0));
+      assert.ok(assisted[54][1] > assisted[53][1], 'release begins on the first physics tick');
+      nearAxis(assisted.at(-1)[1], 0);
+    }
+  }
+});
+
+test('full lock and throttle from rest sustain two tight powered donuts with either device', async t => {
+  const sim = await createPhysics(flatPad(), 300);
+  t.after(() => sim.dispose());
+  for (const [device, sign] of [['keyboard', -1], ['gamepad', 1]]) {
+    let unassisted;
+    for (const assist of [false, true]) {
+      const rig = responseRig();
+      t.after(() => rig.input.dispose());
+      rig.input.setDriftRecoveryAssist(assist);
+      let state = sim.reset(300), heading = state.heading, angle = 0, path = 0, slip = 0, steps = 0;
+      for (let i = 0; i < 8 * 120 && angle < 4 * Math.PI; i++) {
+        const time = i * padTickMs;
+        if (device === 'gamepad') rig.poll(time, sign, Number(i >= 30), 0);
+        else {
+          rig.poll(time, 0, 0, 0);
+          if (i === 0 || i === 30) rig.key('keydown', i === 0 ? 'KeyA' : 'KeyW', false, time);
+        }
+        state = sim.step(1 / 120, rig.input.sampleStep, time + padTickMs);
+        angle -= sign * Math.atan2(Math.sin(state.heading - heading), Math.cos(state.heading - heading));
+        heading = state.heading;
+        if (angle >= 2 * Math.PI) {
+          path += Math.hypot(state.velocity.x, state.velocity.z) / 120;
+          const side = state.velocity.x * Math.cos(heading) - state.velocity.z * Math.sin(heading);
+          slip += Math.abs(Math.atan2(side, state.signedSpeed));
+          steps++;
+        }
+      }
+      assert.ok(angle >= 4 * Math.PI, device + ' must sustain two revolutions');
+      assert.ok(path / (2 * Math.PI) < 3 && slip / steps > Math.PI / 6,
+        'the second revolution requires a tight radius and sustained sideslip');
+      assert.equal(state.recoveryCount, 0);
+      if (assist) assert.deepEqual([angle, path, slip, steps], unassisted);
+      else unassisted = [angle, path, slip, steps];
     }
   }
 });

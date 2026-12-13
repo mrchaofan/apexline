@@ -57,3 +57,17 @@ test('controller sensitivity changes in five-point steps between 25% and 100%', 
   assert.equal(prefs.keyboardSteering, 'tap');
   assert.equal(prefs.steeringEnd, 1);
 });
+
+test('drift recovery defaults on for existing drivers and remembers either selection', t => {
+  const store = mockStorage(t, { driverAssists: { tractionMode: 'sport', stabilityMode: 'off' } });
+  let prefs = loadPreferences();
+  assert.equal(prefs.driftRecoveryAssist, true);
+  for (const [direction, enabled] of [[-1, false], [1, true]]) {
+    adjustSetting(prefs, 'driftRecoveryAssist', direction);
+    assert.equal(prefs.driftRecoveryAssist, enabled);
+    prefs = loadPreferences();
+    assert.equal(prefs.driftRecoveryAssist, enabled);
+    assert.equal(prefs.absEnabled, true);
+    assert.deepEqual(JSON.parse(store.get(key)).driverAssists, { tractionMode: 'sport', stabilityMode: 'off' });
+  }
+});

@@ -26,3 +26,11 @@ test('the anti-roll bar transfers strut load without lifting a tyre in tension',
     assert.ok(Math.abs(inside.load * inside.alignment + outside.load * outside.alignment - axialForce) < 1e-8);
   }
 });
+
+test('fast kerb strokes continue building damper force past the relief valve', () => {
+  const corner = createStrut(350, 0.6, 0.325, 9.81);
+  const impactLoad = speed => strutContact(corner, 0.6, 0.325, 1, -speed).load;
+  const lowSlope = (impactLoad(0.35) - impactLoad(0)) / 0.35;
+  const highSlope = (impactLoad(2) - impactLoad(0.35)) / 1.65;
+  assert.ok(lowSlope > 0 && highSlope > 0 && highSlope < lowSlope / 4);
+});

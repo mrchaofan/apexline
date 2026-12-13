@@ -17,7 +17,13 @@ export function strutContact(strut, range, radius, alignment, normalVelocity) {
   const compression = strut.restLength - travel;
   const extensionSpeed = normalVelocity / alignment;
   const damping = strut.criticalDamping * (extensionSpeed < 0 ? 0.78 : 0.92);
-  const strutForce = Math.max(0, strut.springRate * compression - damping * extensionSpeed);
+  // A digressive damper's relief valve opens on fast wheel strokes. Retain
+  // low-speed body control while allowing a kerb strike to use suspension travel.
+  // Knee speed (m/s at the wheel) and high-speed slope are setup estimates.
+  const strokeSpeed = Math.abs(extensionSpeed);
+  const damperSpeed = Math.sign(extensionSpeed) *
+    (Math.min(strokeSpeed, 0.35) + 0.16 * Math.max(0, strokeSpeed - 0.35));
+  const strutForce = Math.max(0, strut.springRate * compression - damping * damperSpeed);
   return { travel, compression, alignment, load: strutForce / alignment };
 }
 

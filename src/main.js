@@ -25,6 +25,7 @@ input.setSteeringEnd(prefs.steeringEnd);
 input.setTriggerDeadZone(prefs.triggerDeadZone);
 input.setDeadZone(prefs.deadZone);
 input.setKeyboardSteering(prefs.keyboardSteering);
+input.setDriftRecoveryAssist(prefs.driftRecoveryAssist);
 input.setEnabled(false);
 audio.setMuted(prefs.muted);
 audio.setVolume(prefs.volume);
@@ -189,6 +190,7 @@ function setting(key, direction) {
     case 'camera': game?.setCamera(prefs.camera); break;
     case 'quality': game?.setQuality(prefs.quality); break;
     case 'keyboardSteering': input.setKeyboardSteering(prefs.keyboardSteering); break;
+    case 'driftRecoveryAssist': input.setDriftRecoveryAssist(prefs.driftRecoveryAssist); break;
     case 'padSensitivity': input.setPadSensitivity(prefs.padSensitivity); break;
     case 'deadZone': input.setDeadZone(prefs.deadZone); break;
     case 'steeringEnd': input.setSteeringEnd(prefs.steeringEnd); break;

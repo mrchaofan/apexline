@@ -13,6 +13,12 @@ function highSpeedBlend(speedKph) {
   return smoothstep((Math.abs(speedKph) - 20) / 80);
 }
 
+// Through manoeuvring speeds both devices have the full mechanical rack.
+// Blend into the normal cornering range and manual slide recovery together.
+function corneringBlend(speedKph) {
+  return smoothstep((speedKph - 40) / 32);
+}
+
 // At speed the front rack supplies both the curvature of the path and the
 // difference in slip angle between the axles. Flat-pad runs reach sustained
 // GT4 cornering loads with roughly a degree of additional steer. Blend the
@@ -21,7 +27,7 @@ export function steeringRange(speedKph) {
   const kph = Math.abs(speedKph);
   const speed = kph / 3.6;
   const cornerAngle = Math.atan2(WHEELBASE * 1.35 * 9.81, speed * speed) + Math.PI / 180;
-  const road = smoothstep((kph - 40) / 32);
+  const road = corneringBlend(kph);
   return 1 + road * (Math.min(1, cornerAngle / MAX_STEER) - 1);
 }
 
@@ -32,6 +38,11 @@ const rad = Math.PI / 180;
 export function countersteerDemand(motion) {
   if (!motion?.rearGrounded || motion.forwardSpeed < 4) return 0;
   const { forwardSpeed, lateralSpeed, yawRate, slipRate = 0 } = motion;
+  // Use chassis travel, independent of how fast the driven tyres are spinning.
+  // A tight, low-speed donut keeps the same rack travel and response as a
+  // tight turn at the same speed, even with a large sideslip or yaw rate.
+  const speedWeight = corneringBlend(3.6 * Math.hypot(forwardSpeed, lateralSpeed));
+  if (!speedWeight) return 0;
   const rearArm = WHEELBASE * VEHICLE_SPEC.frontWeightShare;
   const rear = Math.atan2(lateralSpeed - rearArm * yawRate, forwardSpeed);
   const side = Math.sign(rear);
@@ -47,7 +58,7 @@ export function countersteerDemand(motion) {
   const front = Math.atan2(lateralSpeed + (WHEELBASE - rearArm) * yawRate, forwardSpeed);
   // Anticipate the rotation of the nose during the initial steering response.
   const align = Math.max(0, side * front + .060 * outwardYaw);
-  return -side * weight * Math.min(MAX_STEER, align) / MAX_STEER;
+  return -side * speedWeight * weight * Math.min(MAX_STEER, align) / MAX_STEER;
 }
 
 // Steady driver demand to normalised road-wheel angle. Stick sensitivity changes the middle
