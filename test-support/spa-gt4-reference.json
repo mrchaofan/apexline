@@ -1,0 +1,27 @@
+{
+  "la-source": {
+    "minimumKph": 62,
+    "minimumVideoSeconds": 11.600,
+    "samples": [[9.433, 94], [10.800, 68], [11.600, 62], [12.400, 65], [13.467, 87]]
+  },
+  "eau-rouge": {
+    "minimumKph": 191,
+    "minimumVideoSeconds": 28.633,
+    "samples": [[25.567, 228], [27.567, 197], [28.633, 191], [29.600, 194], [32.000, 203]]
+  },
+  "pouhon": {
+    "minimumKph": 147,
+    "minimumVideoSeconds": 85.067,
+    "samples": [[81.967, 210], [84.533, 156], [85.067, 147], [86.000, 154], [90.967, 188]]
+  },
+  "blanchimont": {
+    "minimumKph": 215,
+    "minimumVideoSeconds": 135.300,
+    "samples": [[132.600, 232], [134.867, 216], [135.300, 215], [135.967, 217], [137.567, 222]]
+  },
+  "bus-stop": {
+    "minimumKph": 54,
+    "minimumVideoSeconds": 145.867,
+    "samples": [[144.000, 99], [145.033, 62], [145.867, 54], [146.967, 65], [150.033, 76]]
+  }
+}

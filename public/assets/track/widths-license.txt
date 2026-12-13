@@ -1,0 +1,13 @@
+Spa-Francorchamps track boundary measurements
+
+Derived from Service public de Wallonie (SPW) – Orthophotos 2023 Été (2024-01-26)
+https://geoportail.wallonie.be/catalogue/ad55c2ce-62ad-4c3c-b3cf-8fbc270a6b6e.html
+
+Independently checked against Service public de Wallonie (SPW) – Orthophotos 2025 – Printemps (2026-09-14)
+https://geoportail.wallonie.be/catalogue/c28d5647-4b33-4cec-baa5-dda1f8443678.html
+
+Source datasets are licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+The game derives horizontal distances to each visible edge, selects the continuous racing surface
+at pit merges, and filters and resamples these measurements for rendering and physics.
